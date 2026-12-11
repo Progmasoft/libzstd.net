@@ -46,7 +46,8 @@ $(TARBALL):
 # include/ keeps the headers the P/Invoke declarations are written from; they must be the release's own.
 $(SOURCE)/lib/zstd.h: $(TARBALL)
 	mkdir -p build/source
-	tar -xzf $< -C build/source
+	# lib/ alone: the rest of the tarball holds symlinks Windows' tar cannot make.
+	tar -xzf $< -C build/source zstd-$(ZSTD_VERSION)/lib
 	for header in zstd.h zdict.h zstd_errors.h; do \
 		cmp -s include/$$header $(SOURCE)/lib/$$header || { echo "include/$$header is not zstd $(ZSTD_VERSION)'s" >&2; exit 1; }; \
 	done
