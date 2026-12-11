@@ -1,7 +1,12 @@
 <!-- SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com> -->
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="DotNetFinalVersionKind">
   <PropertyGroup>
+    <!--
+      The Invoke package's version is libzstd's and has no previews: whenever a release is built, preview or not, it is
+      the plain 1.6.0.n, so the safe package's dependency names a version that is published.
+    -->
+    <DotNetFinalVersionKind Condition="'$(DotNetFinalVersionKind)' != ''">release</DotNetFinalVersionKind>
     <RootNamespace>Progmasoft.InvokeLibZstd</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>true</IsPackable>
