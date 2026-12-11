@@ -32,8 +32,9 @@ runs:
         OFFICIAL_BUILD_ID: ${{ inputs.official-build-id }}
         FINAL_VERSION_KIND: ${{ inputs.final-version-kind }}
       run: |
-        $arguments = @('-restore', '-build', '-test', '-ci', '-configuration', 'Release')
-        if ($env:OFFICIAL_BUILD_ID) { $arguments += "/p:OfficialBuildId=$env:OFFICIAL_BUILD_ID" }
-        if ($env:FINAL_VERSION_KIND) { $arguments += "/p:DotNetFinalVersionKind=$env:FINAL_VERSION_KIND" }
-        & ./eng/common/build.ps1 @arguments
+        # The switches are written out: splatted from an array they would reach build.ps1 as plain text.
+        $properties = @()
+        if ($env:OFFICIAL_BUILD_ID) { $properties += "/p:OfficialBuildId=$env:OFFICIAL_BUILD_ID" }
+        if ($env:FINAL_VERSION_KIND) { $properties += "/p:DotNetFinalVersionKind=$env:FINAL_VERSION_KIND" }
+        & ./eng/common/build.ps1 -restore -build -test -ci -configuration Release @properties
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
