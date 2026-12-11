@@ -23,8 +23,8 @@ jobs:
           - { rid: linux-arm64, runner: ubuntu-24.04-arm }
           - { rid: linux-musl-x64, runner: ubuntu-24.04, alpine: true }
           - { rid: linux-musl-arm64, runner: ubuntu-24.04-arm, alpine: true }
-          - { rid: osx-x64, runner: macos-15-intel }
-          - { rid: osx-arm64, runner: macos-15 }
+          - { rid: osx-x64, runner: macos-26-intel }
+          - { rid: osx-arm64, runner: macos-26 }
           - { rid: win-x64, runner: windows-2025, msvc: x64 }
           - { rid: win-arm64, runner: windows-11-arm, msvc: arm64 }
     steps:
@@ -48,6 +48,15 @@ jobs:
         run: >-
           docker run --rm --volume "$PWD:/work" --workdir /work --env RID alpine:3.22
           sh -ec 'apk add --no-cache clang make curl tar coreutils && make -C native RID="$RID"'
+      - name: The dylib's oldest macOS
+        if: startsWith(matrix.rid, 'osx-')
+        env:
+          RID: ${{ matrix.rid }}
+        shell: sh -e {0}
+        run: |
+          minimum=$(otool -l "native/build/$RID/libzstd.dylib" | grep -A4 LC_BUILD_VERSION | grep minos)
+          echo "$minimum"
+          case "$minimum" in *'minos 13.0'*) ;; *) echo 'the dylib does not load on macOS 13' >&2; exit 1 ;; esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: libzstd-${{ matrix.rid }}
