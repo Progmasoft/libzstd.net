@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+name: Build
+description: Arcade's build and tests, in Release; an official build when official-build-id is given.
+inputs:
+  official-build-id:
+    description: yyyyMMdd.R for an official build, as Arcade takes it; empty for a CI build (-ci).
+    required: false
+    default: ""
+  final-version-kind:
+    description: Empty for daily versions; prerelease (-preview.N.final) or release (no label) for a release.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Build and test (Linux, macOS)
+      if: runner.os != 'Windows'
+      shell: sh -e {0}
+      env:
+        OFFICIAL_BUILD_ID: ${{ inputs.official-build-id }}
+        FINAL_VERSION_KIND: ${{ inputs.final-version-kind }}
+      run: |
+        set -- --restore --build --test --ci --configuration Release
+        [ -n "$OFFICIAL_BUILD_ID" ] && set -- "$@" "/p:OfficialBuildId=$OFFICIAL_BUILD_ID"
+        [ -n "$FINAL_VERSION_KIND" ] && set -- "$@" "/p:DotNetFinalVersionKind=$FINAL_VERSION_KIND"
+        ./build.sh "$@"
+    - name: Build and test (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        OFFICIAL_BUILD_ID: ${{ inputs.official-build-id }}
+        FINAL_VERSION_KIND: ${{ inputs.final-version-kind }}
+      run: |
+        # The switches are written out: splatted from an array they would reach build.ps1 as plain text.
+        $properties = @()
+        if ($env:OFFICIAL_BUILD_ID) { $properties += "/p:OfficialBuildId=$env:OFFICIAL_BUILD_ID" }
+        if ($env:FINAL_VERSION_KIND) { $properties += "/p:DotNetFinalVersionKind=$env:FINAL_VERSION_KIND" }
+        & ./eng/common/build.ps1 -restore -build -test -ci -configuration Release @properties
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

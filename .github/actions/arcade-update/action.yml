@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+name: Arcade update
+description: >-
+  Finds the newest Arcade SDK of the .NET 10 line on dotnet-eng; when it is newer than global.json's, sets it in
+  global.json and eng/Version.Details.xml, copies eng/common from dotnet/arcade at that SDK's commit, and opens a pull
+  request: the work Maestro does for Microsoft's repositories. Only the 10.0 line, while .NET 10 is supported.
+inputs:
+  token:
+    description: A token that may push a branch and open a pull request.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Update
+      shell: sh -e {0}
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        feed=https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-eng/nuget/v3/flat2/microsoft.dotnet.arcade.sdk
+        current=$(jq -r '."msbuild-sdks"."Microsoft.DotNet.Arcade.Sdk"' global.json)
+        newest=$(curl --fail --silent --show-error "$feed/index.json" | jq -r '.versions[]' \
+          | grep -E '^10\.0\.0-beta\.[0-9]+\.[0-9]+$' | sort -t. -k4,4n -k5,5n | tail -n 1)
+        echo "current $current, newest $newest"
+        [ -n "$newest" ] && [ "$newest" != "$current" ] || exit 0
+        newer=$(printf '%s\n%s\n' "$current" "$newest" | sort -t. -k4,4n -k5,5n | tail -n 1)
+        [ "$newer" = "$newest" ] || exit 0
+        branch="arcade/$newest"
+        if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then echo "$branch is already proposed"; exit 0; fi
+
+        work=$(mktemp -d)
+        curl --fail --silent --show-error --location --output "$work/arcade.nupkg" "$feed/$newest/microsoft.dotnet.arcade.sdk.$newest.nupkg"
+        commit=$(unzip -p "$work/arcade.nupkg" Microsoft.DotNet.Arcade.Sdk.nuspec | sed -n 's/.*<repository [^>]*commit="\([0-9a-f]\{40\}\)".*/\1/p')
+        [ -n "$commit" ] || { echo "the package does not say its commit" >&2; exit 1; }
+        git clone --quiet --filter=blob:none --no-checkout https://github.com/dotnet/arcade.git "$work/arcade"
+        git -C "$work/arcade" sparse-checkout set --no-cone eng/common
+        git -C "$work/arcade" checkout --quiet "$commit"
+
+        rm -rf eng/common
+        cp -R "$work/arcade/eng/common" eng/common
+        jq --arg v "$newest" '."msbuild-sdks"."Microsoft.DotNet.Arcade.Sdk" = $v' global.json > "$work/global.json"
+        mv "$work/global.json" global.json
+        sed -i -e "s|Version=\"$current\"|Version=\"$newest\"|" -e "s|<Sha>[0-9a-f]\{40\}</Sha>|<Sha>$commit</Sha>|" eng/Version.Details.xml
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git switch --quiet --create "$branch"
+        git add -A global.json eng
+        git commit --quiet -m "Arcade SDK $newest" -m "eng/common from dotnet/arcade at $commit."
+        git push --quiet origin "$branch"
+        gh pr create --base main --head "$branch" --title "Arcade SDK $newest" \
+          --body "From $current to $newest; eng/common copied from dotnet/arcade at $commit. CI does not start on a pull request this token opens: close and reopen it to run CI."

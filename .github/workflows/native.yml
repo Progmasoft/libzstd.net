@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+name: libzstd
+
+# libzstd for every RID, each on a runner of its own (FreeBSD in a virtual machine), as libzstd-<rid> artifacts.
+# Called by CI and Release.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: libzstd (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, runner: ubuntu-24.04 }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm }
+          - { rid: linux-musl-x64, runner: ubuntu-24.04, alpine: true }
+          - { rid: linux-musl-arm64, runner: ubuntu-24.04-arm, alpine: true }
+          - { rid: osx-x64, runner: macos-15-intel }
+          - { rid: osx-arm64, runner: macos-15 }
+          - { rid: win-x64, runner: windows-2025, msvc: x64 }
+          - { rid: win-arm64, runner: windows-11-arm, msvc: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Visual Studio environment, for clang-cl and lld-link
+        if: matrix.msvc != ''
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: ${{ matrix.msvc }}
+      - uses: ./.github/actions/build-libzstd
+        if: matrix.alpine != true
+        with:
+          rid: ${{ matrix.rid }}
+      # GitHub's JavaScript actions do not run in Alpine on Arm, so musl builds in a container of their own.
+      - name: Build in Alpine
+        if: matrix.alpine == true
+        env:
+          RID: ${{ matrix.rid }}
+        run: >-
+          docker run --rm --volume "$PWD:/work" --workdir /work --env RID alpine:3.22
+          sh -ec 'apk add --no-cache clang make curl tar coreutils && make -C native RID="$RID"'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libzstd-${{ matrix.rid }}
+          path: native/build/${{ matrix.rid }}/libzstd.*
+          if-no-files-found: error
+
+  native-freebsd:
+    name: libzstd (freebsd-x64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build in FreeBSD
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          usesh: true
+          prepare: pkg install -y gmake curl
+          run: gmake -C native RID=freebsd-x64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libzstd-freebsd-x64
+          path: native/build/freebsd-x64/libzstd.*
+          if-no-files-found: error
