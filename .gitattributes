@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+* text=auto
+*.sh text eol=lf
+*.cmd text eol=crlf
+# zstd's headers, byte for byte: native/Makefile compares them with the release's.
+native/include/** -text
