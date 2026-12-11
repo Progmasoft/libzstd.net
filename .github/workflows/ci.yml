@@ -1,0 +1,117 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: libzstd (${{ matrix.rid }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, runner: ubuntu-24.04 }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm }
+          - { rid: linux-musl-x64, runner: ubuntu-24.04, container: "alpine:3.22" }
+          - { rid: linux-musl-arm64, runner: ubuntu-24.04-arm, container: "alpine:3.22" }
+          - { rid: osx-x64, runner: macos-15-intel }
+          - { rid: osx-arm64, runner: macos-15 }
+          - { rid: win-x64, runner: windows-2025, msvc: x64 }
+          - { rid: win-arm64, runner: windows-11-arm, msvc: arm64 }
+    steps:
+      - name: Alpine's tools
+        if: matrix.container != ''
+        run: apk add --no-cache clang make curl tar coreutils git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Visual Studio environment, for clang-cl and lld-link
+        if: matrix.msvc != ''
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: ${{ matrix.msvc }}
+      - uses: ./.github/actions/build-libzstd
+        with:
+          rid: ${{ matrix.rid }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libzstd-${{ matrix.rid }}
+          path: native/build/${{ matrix.rid }}/libzstd.*
+          if-no-files-found: error
+
+  native-freebsd:
+    name: libzstd (freebsd-x64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build in FreeBSD
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b # v1.6.0
+        with:
+          usesh: true
+          prepare: pkg install -y gmake curl
+          run: gmake -C native RID=freebsd-x64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libzstd-freebsd-x64
+          path: native/build/freebsd-x64/libzstd.*
+          if-no-files-found: error
+
+  build:
+    name: Build and test (${{ matrix.os }})
+    needs: [native, native-freebsd]
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, runner: ubuntu-24.04, rid: linux-x64 }
+          - { os: macos, runner: macos-15, rid: osx-arm64 }
+          - { os: windows, runner: windows-2025, rid: win-x64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: libzstd-*
+          path: native/download-artifacts
+      - name: Every platform's libzstd into native/build
+        shell: sh -e {0}
+        run: |
+          for directory in native/download-artifacts/libzstd-*; do
+            rid=${directory##*/libzstd-}
+            mkdir -p "native/build/$rid"
+            cp "$directory"/libzstd.* "native/build/$rid/"
+          done
+      - name: Build, test and pack (Arcade)
+        if: matrix.os != 'windows'
+        run: ./build.sh --restore --build --test --pack --ci
+      - name: Build, test and pack (Arcade)
+        if: matrix.os == 'windows'
+        run: .\Build.cmd -restore -build -test -pack -ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'linux'
+        with:
+          name: packages
+          path: artifacts/packages/**/*.nupkg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-results-${{ matrix.os }}
+          path: artifacts/TestResults

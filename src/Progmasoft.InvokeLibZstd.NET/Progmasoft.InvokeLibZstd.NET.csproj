@@ -1,0 +1,40 @@
+<!-- SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com> -->
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Progmasoft.InvokeLibZstd</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>true</IsPackable>
+    <!-- Arcade takes three parts; Directory.Build.targets adds the binding revision to the package version. -->
+    <VersionPrefix>$(LibZstdVersion)</VersionPrefix>
+    <LibZstdPackageVersion>true</LibZstdPackageVersion>
+    <Description>libzstd's stable API (zstd.h, zdict.h, zstd_errors.h) one to one, as P/Invoke declarations, with libzstd for every platform. For what Progmasoft.LibZstd.NET does not cover: pointers, C's names, error codes, memory freed by the caller. Not for Visual Basic, which has no pointers: use Progmasoft.LibZstd.NET.</Description>
+    <!-- C's names, on purpose. -->
+    <NoWarn>$(NoWarn);CA1707;CA1720;CA1815;CA1051;IDE1006</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.CLSCompliantAttribute">
+      <_Parameter1>false</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!-- libzstd of every RID native/Makefile built, into runtimes/<rid>/native/. -->
+  <ItemGroup>
+    <None Include="$(RepoRoot)native/build/linux-x64/libzstd.so" Condition="Exists('$(RepoRoot)native/build/linux-x64/libzstd.so')" Pack="true" PackagePath="runtimes/linux-x64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/linux-arm64/libzstd.so" Condition="Exists('$(RepoRoot)native/build/linux-arm64/libzstd.so')" Pack="true" PackagePath="runtimes/linux-arm64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/linux-musl-x64/libzstd.so" Condition="Exists('$(RepoRoot)native/build/linux-musl-x64/libzstd.so')" Pack="true" PackagePath="runtimes/linux-musl-x64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/linux-musl-arm64/libzstd.so" Condition="Exists('$(RepoRoot)native/build/linux-musl-arm64/libzstd.so')" Pack="true" PackagePath="runtimes/linux-musl-arm64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/osx-x64/libzstd.dylib" Condition="Exists('$(RepoRoot)native/build/osx-x64/libzstd.dylib')" Pack="true" PackagePath="runtimes/osx-x64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/osx-arm64/libzstd.dylib" Condition="Exists('$(RepoRoot)native/build/osx-arm64/libzstd.dylib')" Pack="true" PackagePath="runtimes/osx-arm64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/win-x64/libzstd.dll" Condition="Exists('$(RepoRoot)native/build/win-x64/libzstd.dll')" Pack="true" PackagePath="runtimes/win-x64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/win-arm64/libzstd.dll" Condition="Exists('$(RepoRoot)native/build/win-arm64/libzstd.dll')" Pack="true" PackagePath="runtimes/win-arm64/native/" Visible="false" />
+    <None Include="$(RepoRoot)native/build/freebsd-x64/libzstd.so" Condition="Exists('$(RepoRoot)native/build/freebsd-x64/libzstd.so')" Pack="true" PackagePath="runtimes/freebsd-x64/native/" Visible="false" />
+    <!-- This machine's libzstd beside the assembly, for the tests and for projects in this repository. -->
+    <None Include="$(RepoRoot)native/build/$(NETCoreSdkPortableRuntimeIdentifier)/libzstd.*"
+          CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Pack="false" Visible="false" />
+    <None Include="$(RepoRoot)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(RepoRoot)THIRD-PARTY-NOTICES.md;$(RepoRoot)native/LICENSE-zstd.txt" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

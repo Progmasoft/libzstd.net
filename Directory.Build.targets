@@ -1,0 +1,24 @@
+<!-- SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com> -->
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<Project>
+  <Import Project="Sdk.targets" Sdk="Microsoft.DotNet.Arcade.Sdk" />
+
+  <!--
+    Arcade's defaults are Microsoft's: the .NET logo as the package icon, Microsoft's copyright, and the servicing flag
+    of Microsoft's own packages. Ours carry no icon, Progmasoft's copyright, and no servicing flag.
+  -->
+  <PropertyGroup>
+    <PackageIcon />
+    <Copyright>Copyright (c) 2026 Progmasoft</Copyright>
+    <Serviceable>false</Serviceable>
+  </PropertyGroup>
+
+  <!--
+    The Invoke package's version is libzstd's, then the binding revision: 1.6.0.1, 1.6.0.1-preview.1.26611.3. Arcade
+    computes VersionSuffix from three-part prefixes only, so its suffix is kept and the revision added here.
+  -->
+  <PropertyGroup Condition="'$(LibZstdPackageVersion)' == 'true'">
+    <PackageVersion>$(LibZstdVersion).$(LibZstdBindingRevision)</PackageVersion>
+    <PackageVersion Condition="'$(VersionSuffix)' != ''">$(PackageVersion)-$(VersionSuffix)</PackageVersion>
+  </PropertyGroup>
+</Project>
