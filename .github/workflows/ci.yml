@@ -18,23 +18,19 @@ jobs:
   native:
     name: libzstd (${{ matrix.rid }})
     runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.container }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - { rid: linux-x64, runner: ubuntu-24.04 }
           - { rid: linux-arm64, runner: ubuntu-24.04-arm }
-          - { rid: linux-musl-x64, runner: ubuntu-24.04, container: "alpine:3.22" }
-          - { rid: linux-musl-arm64, runner: ubuntu-24.04-arm, container: "alpine:3.22" }
+          - { rid: linux-musl-x64, runner: ubuntu-24.04, alpine: true }
+          - { rid: linux-musl-arm64, runner: ubuntu-24.04-arm, alpine: true }
           - { rid: osx-x64, runner: macos-15-intel }
           - { rid: osx-arm64, runner: macos-15 }
           - { rid: win-x64, runner: windows-2025, msvc: x64 }
           - { rid: win-arm64, runner: windows-11-arm, msvc: arm64 }
     steps:
-      - name: Alpine's tools
-        if: matrix.container != ''
-        run: apk add --no-cache clang make curl tar coreutils git
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -44,8 +40,17 @@ jobs:
         with:
           arch: ${{ matrix.msvc }}
       - uses: ./.github/actions/build-libzstd
+        if: matrix.alpine != true
         with:
           rid: ${{ matrix.rid }}
+      # GitHub's JavaScript actions do not run in Alpine on Arm, so musl builds in a container of their own.
+      - name: Build in Alpine
+        if: matrix.alpine == true
+        env:
+          RID: ${{ matrix.rid }}
+        run: >-
+          docker run --rm --volume "$PWD:/work" --workdir /work --env RID alpine:3.22
+          sh -ec 'apk add --no-cache clang make curl tar coreutils && make -C native RID="$RID"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: libzstd-${{ matrix.rid }}

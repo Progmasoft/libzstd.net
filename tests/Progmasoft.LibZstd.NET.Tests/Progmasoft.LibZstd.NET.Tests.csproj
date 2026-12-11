@@ -1,0 +1,7 @@
+<!-- SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com> -->
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Progmasoft.LibZstd.NET/Progmasoft.LibZstd.NET.csproj" />
+  </ItemGroup>
+</Project>
