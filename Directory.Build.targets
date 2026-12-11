@@ -14,10 +14,10 @@
   </PropertyGroup>
 
   <!--
-    The Invoke package's version is libzstd's, then the binding revision: 1.6.0.1, 1.6.0.1-preview.1.26611.3. Arcade
-    computes VersionSuffix from three-part prefixes only, so its suffix is kept and the revision added here.
+    Every package's version is libzstd's, then the release count: 1.6.0.2, 1.6.0.2-preview.1.26612.3. Arcade
+    computes VersionSuffix from three-part prefixes only, so its suffix is kept and the release count added here.
   -->
-  <PropertyGroup Condition="'$(LibZstdPackageVersion)' == 'true'">
+  <PropertyGroup>
     <PackageVersion>$(LibZstdVersion).$(LibZstdBindingRevision)</PackageVersion>
     <PackageVersion Condition="'$(VersionSuffix)' != ''">$(PackageVersion)-$(VersionSuffix)</PackageVersion>
   </PropertyGroup>

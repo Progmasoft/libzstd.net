@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 name: Publish
 description: >-
-  Pushes to NuGet.org the package the release tag names, with the API key of the release environment; no trusted
-  publishing, by decision. A tag v<version> publishes the package of that version; a preview tag
-  v<version>-preview.N publishes the package versioned <version>-preview.N.final.
+  Pushes to NuGet.org both packages of the version the release tag names, with the API key of the release
+  environment; no trusted publishing, by decision. A tag v<version> publishes <version>; a preview tag
+  v<version>-preview.N publishes <version>-preview.N.final.
 inputs:
   tag:
     description: The release tag, such as v1.6.0.1 or v0.1.0-preview.1.
@@ -31,4 +31,4 @@ runs:
               found=$((found + 1)) ;;
           esac
         done
-        [ "$found" -gt 0 ] || { echo "no package is versioned $wanted" >&2; exit 1; }
+        [ "$found" -eq 2 ] || { echo "$found packages are versioned $wanted, not 2" >&2; exit 1; }

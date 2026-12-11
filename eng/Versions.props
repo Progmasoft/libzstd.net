@@ -2,12 +2,14 @@
 <!-- SPDX-License-Identifier: BSD-3-Clause -->
 <Project>
   <PropertyGroup>
-    <!-- The safe package's own SemVer; the Invoke package follows libzstd (its project sets its own prefix). -->
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <PreReleaseVersionLabel>preview</PreReleaseVersionLabel>
-    <PreReleaseVersionIteration>2</PreReleaseVersionIteration>
-    <!-- The libzstd the Invoke package carries, and the binding revision over it. -->
+    <!--
+      Both packages have one version: libzstd's, then this repository's release count (1.6.0.2). Arcade takes the
+      three-part prefix; Directory.Build.targets adds the release count.
+    -->
     <LibZstdVersion>1.6.0</LibZstdVersion>
-    <LibZstdBindingRevision>1</LibZstdBindingRevision>
+    <LibZstdBindingRevision>2</LibZstdBindingRevision>
+    <VersionPrefix>$(LibZstdVersion)</VersionPrefix>
+    <PreReleaseVersionLabel>preview</PreReleaseVersionLabel>
+    <PreReleaseVersionIteration>1</PreReleaseVersionIteration>
   </PropertyGroup>
 </Project>
