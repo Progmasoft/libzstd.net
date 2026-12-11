@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+name: Build libzstd
+description: Builds libzstd for one runtime identifier with GNU Make and clang (clang-cl on Windows) into native/build/<rid>/.
+inputs:
+  rid:
+    description: The runtime identifier, such as linux-x64 or win-arm64.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build
+      shell: sh -e {0}
+      env:
+        RID: ${{ inputs.rid }}
+      run: make -C native RID="$RID"

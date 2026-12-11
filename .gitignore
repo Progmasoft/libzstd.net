@@ -10,3 +10,4 @@ obj/
 # libzstd, downloaded and built by native/Makefile
 native/download/
 native/build/
+native/download-artifacts/
