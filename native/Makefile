@@ -64,8 +64,11 @@ $(OUT)/libzstd.so: $(OUT)/src/lib/zstd.h
 	$(MAKE) -C $(OUT)/src/lib libzstd CC=clang $(ZSTD_OPTIONS)
 	cp $(OUT)/src/lib/libzstd.so.$(ZSTD_VERSION) $@
 
+# The oldest macOS the dylib loads on, whatever the build machine's macOS is.
+MACOS_MINIMUM := 13.0
+
 $(OUT)/libzstd.dylib: $(OUT)/src/lib/zstd.h
-	$(MAKE) -C $(OUT)/src/lib libzstd CC=clang $(ZSTD_OPTIONS)
+	MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) $(MAKE) -C $(OUT)/src/lib libzstd CC=clang $(ZSTD_OPTIONS)
 	cp $(OUT)/src/lib/libzstd.$(ZSTD_VERSION).dylib $@
 	# .NET loads it by path; its own name says where to find it beside the program.
 	install_name_tool -id @rpath/libzstd.dylib $@
