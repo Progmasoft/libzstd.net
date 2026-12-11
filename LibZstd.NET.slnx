@@ -6,5 +6,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Progmasoft.InvokeLibZstd.NET.Tests/Progmasoft.InvokeLibZstd.NET.Tests.csproj" />
     <Project Path="tests/Progmasoft.LibZstd.NET.Tests/Progmasoft.LibZstd.NET.Tests.csproj" />
+    <Project Path="tests/Progmasoft.LibZstd.NET.FSharp.Tests/Progmasoft.LibZstd.NET.FSharp.Tests.fsproj" />
+    <Project Path="tests/Progmasoft.LibZstd.NET.VisualBasic.Tests/Progmasoft.LibZstd.NET.VisualBasic.Tests.vbproj" />
   </Folder>
 </Solution>
