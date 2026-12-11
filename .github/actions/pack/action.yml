@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Progmasoft <support@progmasoft.com>
+# SPDX-License-Identifier: BSD-3-Clause
+name: Pack
+description: >-
+  Gathers every RID's libzstd from the libzstd-<rid> artifacts into native/build, checks none is missing, and packs
+  both packages into artifacts/packages/Release/Shipping.
+inputs:
+  official-build-id:
+    description: As for the build action.
+    required: false
+    default: ""
+  final-version-kind:
+    description: As for the build action.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: libzstd-*
+        path: native/download-artifacts
+    - name: Every RID's libzstd into native/build
+      shell: sh -e {0}
+      run: |
+        for rid in linux-x64 linux-arm64 linux-musl-x64 linux-musl-arm64 osx-x64 osx-arm64 win-x64 win-arm64 freebsd-x64; do
+          directory="native/download-artifacts/libzstd-$rid"
+          ls "$directory"/libzstd.* >/dev/null 2>&1 || { echo "libzstd for $rid is missing" >&2; exit 1; }
+          mkdir -p "native/build/$rid"
+          cp "$directory"/libzstd.* "native/build/$rid/"
+        done
+    - name: Pack
+      shell: sh -e {0}
+      env:
+        OFFICIAL_BUILD_ID: ${{ inputs.official-build-id }}
+        FINAL_VERSION_KIND: ${{ inputs.final-version-kind }}
+      run: |
+        set -- --restore --build --pack --ci --configuration Release
+        [ -n "$OFFICIAL_BUILD_ID" ] && set -- "$@" "/p:OfficialBuildId=$OFFICIAL_BUILD_ID"
+        [ -n "$FINAL_VERSION_KIND" ] && set -- "$@" "/p:DotNetFinalVersionKind=$FINAL_VERSION_KIND"
+        ./build.sh "$@"
+        count=$(unzip -l artifacts/packages/Release/Shipping/Progmasoft.InvokeLibZstd.NET.*.nupkg | grep -c 'runtimes/.*/native/libzstd')
+        [ "$count" -eq 9 ] || { echo "the Invoke package carries $count libzstd builds, not 9" >&2; exit 1; }
