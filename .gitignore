@@ -1,0 +1,12 @@
+# Arcade
+.dotnet/
+.packages/
+.tools/
+artifacts/
+# .NET
+bin/
+obj/
+*.user
+# libzstd, downloaded and built by native/Makefile
+native/download/
+native/build/
